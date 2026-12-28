@@ -1,0 +1,41 @@
+name: SAST - SonarQube scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege for the GITHUB_TOKEN
+permissions:
+  contents: read
+
+jobs:
+  sonarqube:
+    name: SonarQube analysis and dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      # Third-party actions are pinned to full commit SHAs
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0 # full history gives better SonarQube blame and new-code data
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 20
+
+      - name: Dependency audit (frontend)
+        run: npm audit --audit-level=critical || true
+
+      - name: Dependency audit (backend)
+        working-directory: backend
+        run: npm audit --audit-level=critical || true
+
+      - name: SonarQube scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
