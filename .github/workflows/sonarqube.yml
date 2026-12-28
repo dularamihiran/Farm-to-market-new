@@ -15,6 +15,10 @@ jobs:
   sonarqube:
     name: SonarQube analysis and dependency audit
     runs-on: ubuntu-latest
+    env:
+      # Set these in Settings > Secrets and variables > Actions
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
     steps:
       # Third-party actions are pinned to full commit SHAs
       - name: Check out code
@@ -35,7 +39,9 @@ jobs:
         run: npm audit --audit-level=critical || true
 
       - name: SonarQube scan
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+      - name: SonarQube not configured
+        if: env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == ''
+        run: echo "::warning title=SonarQube scan skipped::Add the SONAR_TOKEN and SONAR_HOST_URL repository secrets to run the SAST scan."
